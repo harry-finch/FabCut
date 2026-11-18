@@ -2,11 +2,18 @@
 
 # FabCut : feuille de route
 
-**Avancement : 0 livrés sur 0** (0 %)
+**Avancement : 0 livrés sur 4** (0 %)
 
 ## Restant à faire
 
-Rien en attente.
+1. **[R-001 Reprendre la base de FabOMX](roadmap/items/R-001-reprendre-la-base-de-fabomx.md)** · Idée
+   Reprendre de FabOMX la disposition de l'interface, l'importation de SVG et DXF, et les outils de transformation des dessins.
+2. **[R-002 Définir les machines](roadmap/items/R-002-definir-les-machines.md)** · Idée
+   Déclarer les machines (Silhouette Cameo 3, Graphtec Cutting Pro) : taille de la surface de coupe et paramètres propres à chacune.
+3. **[R-003 Régler les paramètres de coupe](roadmap/items/R-003-regler-les-parametres-de-coupe.md)** · Idée
+   Paramètres de coupe (vitesse, pression, lame, passes…) à régler pour une découpe, selon la machine.
+4. **[R-004 Piloter la machine par USB](roadmap/items/R-004-piloter-la-machine-par-usb.md)** · Idée
+   Envoyer les parcours d'outil à la découpeuse et la commander directement par USB.
 
 ## Actions à faire
 
