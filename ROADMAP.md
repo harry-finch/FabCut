@@ -6,7 +6,7 @@
 
 ## Restant à faire
 
-1. **[R-001 Reprendre la base de FabOMX](roadmap/items/R-001-reprendre-la-base-de-fabomx.md)** · Idée
+1. **[R-001 Reprendre la base de FabOMX](roadmap/items/R-001-reprendre-la-base-de-fabomx.md)** · Spécifiée
    Reprendre de FabOMX la disposition de l'interface, l'importation de SVG et DXF, et les outils de transformation des dessins.
 2. **[R-002 Définir les machines](roadmap/items/R-002-definir-les-machines.md)** · Idée
    Déclarer les machines (Silhouette Cameo 3, Graphtec Cutting Pro) : taille de la surface de coupe et paramètres propres à chacune.
