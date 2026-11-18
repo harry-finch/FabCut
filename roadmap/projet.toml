@@ -1,4 +1,12 @@
 format = 1
 nom = "FabCut"
+resume = "Parcours d'outil pour découpeuses vinyle"
 identite = "#2DD4BF"
 agent = "claude"
+type = "logiciel"
+
+[[test]]
+type = "url"
+titre = "Version web"
+url = "http://localhost:5173"
+commande = "npm run dev"
