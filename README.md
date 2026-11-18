@@ -2,7 +2,7 @@
 
 Application qui génère des parcours d'outil pour découpeuses vinyle (Silhouette Cameo 3, Graphtec Cutting Pro). Elle fait partie de la famille d'applications Fab pour makers et fablabs. Sa base (interface, import, transformations, nettoyage) est reprise de FabOMX.
 
-État : base reprise de FabOMX (R-001), en attente d'essai. Voir [STATUS.md](STATUS.md).
+État : base reprise de FabOMX livrée (R-001). Voir [STATUS.md](STATUS.md).
 
 ## Lancer
 

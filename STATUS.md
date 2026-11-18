@@ -1,6 +1,6 @@
 # État du projet
 
-**Jalon** : aucun défini. R-001 (reprendre la base de FabOMX) développé le 18/11/2026, en attente d'essai.
+**Jalon** : aucun défini. R-001 (reprendre la base de FabOMX) livré et validé par l'utilisateur le 18/11/2026.
 
 | Élément | État |
 | --- | --- |
@@ -17,4 +17,4 @@ Tout ce qui s'essaie dans un navigateur : l'application n'a pas été ouverte (e
 
 - Licence : GPL v3 reprise de FabOMX, à confirmer.
 - Blocs DXF (`INSERT`) et calques : ignorés ou mis à plat.
-- Feuille de route : R-001 (A-004 à A-007 à faire), voir [ROADMAP.md](ROADMAP.md).
+- Suite : R-002 à R-004 (idées, non spécifiées), voir [ROADMAP.md](ROADMAP.md).
