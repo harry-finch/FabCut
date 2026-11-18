@@ -2,9 +2,9 @@
 
 > Ce fichier est repris dans CLAUDE.md.
 
-FabCut.
+FabCut génère des parcours d'outil pour découpeuses vinyle (Silhouette Cameo 3, Graphtec Cutting Pro). Interface prévue en Svelte 5 + Vite (starter de `fab-design-system`) ; pas encore de code. Lire [README.md](README.md) et [STATUS.md](STATUS.md) avant de modifier.
 
-## Skills à utiliser
+## Skills à utiliser (`.agents/skills/`)
 
 Copiées dans `.agents/skills/` (liens dans `.claude/skills/`) depuis la bibliothèque de skills.
 
@@ -34,6 +34,11 @@ fabboard roadmap lint
 
 `fabboard` est la ligne de commande de FabBoard (`fabboard roadmap`, `fabboard action`, `fabboard doctor`). Le format complet est décrit dans le dépôt de FabBoard (`docs/FORMAT.md`).
 
+## Règles
+
+- Mettre à jour la documentation dans le même changement que le comportement.
+
 ## Commandes
 
-À compléter : installation, tests, lancement.
+- Lancement (une fois l'interface créée) : `npm run dev` → http://localhost:5173
+- Installation, tests, build : à compléter avec le premier code.
