@@ -19,6 +19,9 @@
     "fab-design-system": {
       "fingerprint": "sha256:0a10155ebd24e93f112296153cf54d7b372003f3e3fd9eeb03fcc6501af3b94d"
     },
+    "fab-illustration-system": {
+      "fingerprint": "sha256:6e48a3e4385688ad64e3a88f3de008e005e6956d31b61d24a29b561123fae31c"
+    },
     "fab-roadmap": {
       "fingerprint": "sha256:6d8bc477d3511d8776cc78b54e89a05ed3451f3ce468f611a0d5136c539cb816"
     },
