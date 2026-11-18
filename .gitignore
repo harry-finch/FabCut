@@ -5,3 +5,7 @@ dist/
 .venv/
 __pycache__/
 .env
+
+# Moteur compilé en WebAssembly (généré par `npm run wasm`)
+/ui/src/wasm/
+/ui/dist/

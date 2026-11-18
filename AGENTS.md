@@ -2,7 +2,7 @@
 
 > Ce fichier est repris dans CLAUDE.md.
 
-FabCut génère des parcours d'outil pour découpeuses vinyle (Silhouette Cameo 3, Graphtec Cutting Pro). Interface prévue en Svelte 5 + Vite (starter de `fab-design-system`) ; pas encore de code. Lire [README.md](README.md) et [STATUS.md](STATUS.md) avant de modifier.
+FabCut génère des parcours d'outil pour découpeuses vinyle (Silhouette Cameo 3, Graphtec Cutting Pro). Workspace Rust (`fabcut-core` pur, `fabcut-wasm`) + interface Svelte 5 dans `ui/`, base reprise de FabOMX. Lire [README.md](README.md) et [STATUS.md](STATUS.md) avant de modifier.
 
 ## Skills à utiliser (`.agents/skills/`)
 
@@ -36,9 +36,23 @@ fabboard roadmap lint
 
 ## Règles
 
+- `fabcut-core` reste pur : aucune IO, aucun réseau, aucune dépendance d'interface ; déterministe.
+- Millimètres et degrés dans le moteur et dans les fichiers ; les pouces ne sont qu'un affichage.
+- Repère du moteur : origine en bas à gauche de la surface, Y vers le haut. L'espace de travail retourne l'axe.
+- Les valeurs ne sont jamais corrigées en silence : une valeur hors domaine produit une erreur ou un avertissement à code stable.
+- Disposition propre à la famille FabOMX/FabCut, écart voulu à `fab-design-system` : palette d'outils étroite (44 px) à gauche, paramètres et formulaires à droite.
+- Importer est une action, pas un outil : il ouvre le choix du fichier sans changer l'outil actif ; un dessin posé ramène à l'outil Sélection. Le dialogue d'import signale ce qu'il faudra nettoyer ; il ne répare que si « Nettoyer à l'import » est coché.
+- Import : lignes, arcs et cercles restent exacts ; les autres courbes deviennent des arcs tangents à 0,01 mm près (`CURVE_TOL`, `arcs::biarcs`).
+- Un dessin posé garde sa géométrie d'origine (dans le moteur) et une seule matrice affine : toute transformation se compose à cette matrice et se recalcule depuis l'origine (`place.rs`). `ui/src/lib/affine.ts` reprend les formules d'`Affine` du moteur : les garder identiques.
+- Nettoyage (`clean.rs`) : rien n'est inventé ; un nettoyage range une nouvelle géométrie sous un nouvel identifiant dans le moteur, l'ancienne reste pour annuler.
+- La surface de travail (`machine.rs`) est provisoire (305 × 305 mm) jusqu'aux machines (R-002).
+- Interface : aucune couleur en dur dans les composants ni dans le dessin de l'espace de travail, tout passe par les jetons de `ui/src/app.css` ; textes par `t('clé')`, `fr.ts` est la référence et `en.ts` a les mêmes clés.
 - Mettre à jour la documentation dans le même changement que le comportement.
 
 ## Commandes
 
-- Lancement (une fois l'interface créée) : `npm run dev` → http://localhost:5173
-- Installation, tests, build : à compléter avec le premier code.
+- Installation : `cd ui && npm install` (Rust 1.88, `wasm-pack`, Node.js).
+- Tests : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo fmt --all --check`, `cd ui && npm run check`.
+- Moteur pour l'interface : `cd ui && npm run wasm` (relancer après une modification du moteur).
+- Développement : `cd ui && npm run dev` → http://localhost:5173
+- Build : `cd ui && npm run build`.

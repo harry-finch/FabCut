@@ -1,0 +1,21 @@
+[package]
+name = "fabcut-wasm"
+description = "Moteur FabCut compilé en WebAssembly pour l'interface (Web Worker)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fabcut-core = { path = "../fabcut-core" }
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-O3"]

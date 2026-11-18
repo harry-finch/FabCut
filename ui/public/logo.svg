@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>FabCut</title>
+  <!-- Tuile commune à la famille Fab : ne pas modifier. -->
+  <path d="M31 4 L97 4 C111.912 4 124 16.088 124 31 L124 97 C124 111.912 111.912 124 97 124 L31 124 C16.088 124 4 111.912 4 97 L4 31 C4 16.088 16.088 4 31 4 Z" fill="#181f2a" stroke="#354759" stroke-width="3.6"/>
+  <!-- Logo provisoire : la tuile de la famille Fab, sans symbole (logo à venir). -->
+</svg>
