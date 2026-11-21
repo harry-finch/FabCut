@@ -13,10 +13,6 @@
 3. **[R-004 Piloter la machine par USB](roadmap/items/R-004-piloter-la-machine-par-usb.md)** · Idée
    Envoyer les parcours d'outil à la découpeuse et la commander directement par USB.
 
-## Actions à faire
-
-- [ ] [A-003](roadmap/actions/A-003-valider-la-mise-d-equerre-de-fabcut.md) Valider la mise d'équerre de FabCut (valider)
-
 ## Livré
 
 ### Sans jalon

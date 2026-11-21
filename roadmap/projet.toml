@@ -5,6 +5,7 @@ identite = "#2DD4BF"
 agent = "claude"
 type = "logiciel"
 figure = "dragknife"
+equerre = "2026-11-21"
 
 [[test]]
 type = "url"
