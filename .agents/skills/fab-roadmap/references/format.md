@@ -66,6 +66,8 @@ titre = "Publication"
 recuperable = ["target", "ui/node_modules", "ui/dist"]
 ```
 
+**Gérer les jalons sans éditer à la main** : `fabboard jalons list [--json]`, `jalons add ID [--titre T] [--avant ID|--apres ID]` (en dernier par défaut), `jalons set ID --titre T`, `jalons move ID --avant ID|--apres ID|--debut|--fin`, `jalons remove ID [--vers ID|--sans-jalon]` ; toutes acceptent `-C CHEMIN` et `--commit`. L'identifiant (lettres, chiffres, `.`, `-`, `_`) est unique et ne change jamais. L'ordre des tables est l'ordre des jalons (il décide du « jalon en cours »). Supprimer un jalon qui a des éléments est refusé sans `--vers ID` (les ranger dans un autre jalon) ou `--sans-jalon` ; éléments et `projet.toml` sont alors écrits ensemble. Seules les tables `[[jalons]]` sont réécrites, le reste du fichier reste identique à l'octet près. Pas d'échéance de jalon : l'échéance se pose sur les éléments.
+
 Seuls `format` et `nom` sont obligatoires. Une clé inconnue est conservée et signalée par le contrôle, jamais supprimée.
 
 ### Livrables : `fichier`, `dossier`, `lien`, `role`, `sources`
@@ -165,6 +167,8 @@ Le contrôle signale **une fois par élément** les sections manquantes, pour le
 ## `ordre.txt`
 
 Un identifiant par ligne, du plus prioritaire au moins prioritaire ; `#` commence un commentaire. Il ordonne les éléments **restants** (ni livrés ni abandonnés). Un élément restant absent du fichier est rangé à la fin, par identifiant ; un identifiant inconnu est ignoré. Les deux cas sont signalés par le contrôle.
+
+**Développés en tête.** Les éléments *développés* (`en-cours` et `a-tester`, mêlés) forment un bloc en tête des restants ; les *non développés* (`idee`, `specifiee`) suivent. FabBoard applique la règle à chaque écriture de `ordre.txt`, en gardant l'ordre relatif de chaque groupe ; les entrées livrées ou abandonnées ne bougent pas. `fabboard roadmap set ID --statut en-cours|a-tester` place l'élément juste après le dernier développé ; un retour à `idee` / `specifiee` le met en tête des non développés ; entre `en-cours` et `a-tester`, il ne bouge pas. Le déplacement est écrit avec le statut (même commit avec `--commit`) : ne réordonne pas à la main après un changement de statut. Un ordre non groupé est signalé par le diagnostic `order.not_grouped` (avertissement) ; `fabboard roadmap tidy [--commit]` regroupe les développés en tête, et répond « Déjà groupé » sans rien écrire si c'est le cas.
 
 Changer une priorité ne modifie que ce fichier.
 

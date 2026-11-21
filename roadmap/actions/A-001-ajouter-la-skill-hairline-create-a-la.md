@@ -2,7 +2,7 @@
 id: A-001
 type: fournir
 titre: "Ajouter la skill hairline-create à la bibliothèque de skills"
-statut: a-faire
+statut: annulee
 cree: 2026-11-18
 par: agent
 fait:

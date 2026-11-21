@@ -4,6 +4,7 @@ resume = "Parcours d'outil pour découpeuses vinyle"
 identite = "#2DD4BF"
 agent = "claude"
 type = "logiciel"
+figure = "dragknife"
 
 [[test]]
 type = "url"
