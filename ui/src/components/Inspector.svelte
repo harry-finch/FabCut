@@ -7,6 +7,7 @@
   import DrawingInfo from './DrawingInfo.svelte';
   import Transform from './Transform.svelte';
   import CleanPanel from './CleanPanel.svelte';
+  import CutPanel from './CutPanel.svelte';
   import Segmented from './Segmented.svelte';
   import NumField from './NumField.svelte';
   import Alerts, { type Alert } from './Alerts.svelte';
@@ -102,8 +103,10 @@
 
 {#if tools.active === 'clean'}
   <CleanPanel {drawing} />
+{:else if tools.active === 'cut'}
+  <CutPanel />
 {/if}
-{#if drawing}
+{#if drawing && tools.active !== 'cut'}
   {#if tools.active !== 'clean'}<Transform {drawing} />{/if}
   <Section id="drawing" title={t('drawing.title')}>
     {#snippet actions()}
@@ -113,7 +116,7 @@
     <DrawingInfo report={drawing.report} placement={drawing.placement} />
     <button class="btn" type="button" onclick={() => onremove(drawing.id)}><Trash2 size={14} /> {t('drawing.remove')}</button>
   </Section>
-{:else if tools.active !== 'clean'}
+{:else if tools.active !== 'clean' && tools.active !== 'cut'}
   <p class="empty">{t(count ? 'bed.select' : 'bed.empty')}</p>
 {/if}
 {#if machine}

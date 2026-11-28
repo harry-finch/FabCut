@@ -158,6 +158,8 @@
       <dd>{t('help.keys.transform')}</dd>
       <dt><kbd>C</kbd></dt>
       <dd>{t('help.keys.clean')}</dd>
+      <dt><kbd>K</kbd></dt>
+      <dd>{t('help.keys.cut')}</dd>
       <dt><kbd>← → ↑ ↓</kbd></dt>
       <dd>{t('help.keys.nudge')}</dd>
       <dt><kbd>{t('help.del')}</kbd></dt>

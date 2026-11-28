@@ -5,10 +5,14 @@
 //! pour annuler.
 
 use fabcut_core::clean::Options;
+use fabcut_core::cut::{presets_for, CutParams};
 use fabcut_core::drawing::Parsed;
 use fabcut_core::geom::Affine;
+use fabcut_core::gpgl::{encode, encode_test_cut, AxisMapping};
 use fabcut_core::import::{analyze, parse, Format};
+use fabcut_core::toolpath::generate;
 use fabcut_core::{default_machine, resolve_bed, BedConfig, Machine, Source, Unit, MACHINES};
+use serde::Deserialize;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
@@ -20,6 +24,12 @@ struct Stored {
     unit: Unit,
     detected: Unit,
     source: Source,
+}
+
+#[derive(Deserialize)]
+struct PlacedItem {
+    geo: u32,
+    matrix: [f64; 6],
 }
 
 thread_local! {
@@ -40,6 +50,15 @@ fn options(json: &str) -> Option<Options> {
     (!json.is_empty())
         .then(|| serde_json::from_str(json).ok())
         .flatten()
+}
+
+fn parse_mapping(json: &str) -> Result<Option<AxisMapping>, &'static str> {
+    if json.trim().is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_str::<AxisMapping>(json)
+        .map(Some)
+        .map_err(|_| "gpgl.invalid_mapping")
 }
 
 fn snaps(parsed: &Parsed) -> Vec<f64> {
@@ -80,6 +99,68 @@ pub fn set_machine(config_json: &str) -> String {
             ACTIVE_MACHINE.with(|slot| *slot.borrow_mut() = m);
             out
         }
+        Err(e) => error(e.code()),
+    }
+}
+
+/// Préréglages matières pour la machine active, en JSON.
+#[wasm_bindgen]
+pub fn cut_presets() -> String {
+    let bed = active_machine();
+    serde_json::to_string(&presets_for(bed.id)).expect("préréglages sérialisables")
+}
+
+/// Génère le parcours d'outil et le flux GPGL pour les dessins posés.
+/// `items_json`: `[{"geo": 1, "matrix": [a,b,c,d,e,f]}, ...]`.
+/// `params_json`: `CutParams` JSON. `mapping_json`: `AxisMapping` JSON ou vide.
+#[wasm_bindgen]
+pub fn generate_toolpath(items_json: &str, params_json: &str, mapping_json: &str) -> String {
+    let Ok(items) = serde_json::from_str::<Vec<PlacedItem>>(items_json) else {
+        return error("toolpath.invalid_items");
+    };
+    let Ok(params) = serde_json::from_str::<CutParams>(params_json) else {
+        return error("cut.invalid_params");
+    };
+    let mapping = match parse_mapping(mapping_json) {
+        Ok(m) => m,
+        Err(code) => return error(code),
+    };
+    let bed = active_machine();
+
+    GEOMETRIES.with(|g| {
+        let g = g.borrow();
+        let mut refs = Vec::with_capacity(items.len());
+        for item in &items {
+            let Some(stored) = g.get(&item.geo) else {
+                return error("place.unknown");
+            };
+            refs.push((stored.parsed.pieces.as_slice(), Affine(item.matrix)));
+        }
+        let tp = match generate(&refs, &bed, &params) {
+            Ok(tp) => tp,
+            Err(e) => return error(e.code()),
+        };
+        let gpgl = match encode(&tp, &bed, &params, mapping) {
+            Ok(out) => out,
+            Err(e) => return error(e.code()),
+        };
+        serde_json::json!({ "toolpath": tp, "gpgl": gpgl }).to_string()
+    })
+}
+
+/// Génère le parcours et le flux GPGL du motif de test 10 × 10 mm.
+#[wasm_bindgen]
+pub fn generate_test_cut(params_json: &str, mapping_json: &str) -> String {
+    let Ok(params) = serde_json::from_str::<CutParams>(params_json) else {
+        return error("cut.invalid_params");
+    };
+    let mapping = match parse_mapping(mapping_json) {
+        Ok(m) => m,
+        Err(code) => return error(code),
+    };
+    let bed = active_machine();
+    match encode_test_cut(&bed, &params, mapping) {
+        Ok((tp, gpgl)) => serde_json::json!({ "toolpath": tp, "gpgl": gpgl }).to_string(),
         Err(e) => error(e.code()),
     }
 }
@@ -258,13 +339,34 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(bad["error"], "machine.size_out_of_range");
-        // La machine active reste valide après un refus.
         let still: serde_json::Value = serde_json::from_str(&machine()).unwrap();
         assert_eq!(still["id"], "graphtec-fc8600-60");
 
-        // Revenir à la Cameo 3 pour ne pas affecter d'autres tests éventuels sur le même thread.
         set_machine(
             r#"{"machine_id":"silhouette-cameo-3","media_id":"mat-12x12","width":305,"height":305}"#,
         );
+    }
+
+    #[test]
+    fn presets_toolpath_and_test_cut_work_over_wasm_api() {
+        set_machine(
+            r#"{"machine_id":"silhouette-cameo-3","media_id":"mat-12x12","width":305,"height":305}"#,
+        );
+        let presets: serde_json::Value = serde_json::from_str(&cut_presets()).unwrap();
+        assert_eq!(presets.as_array().unwrap().len(), 4);
+        let params_json = serde_json::to_string(&presets[0]["params"]).unwrap();
+
+        load(42, CIRCLE, "", "");
+        // SVG Y est inversé en [-10, 0] -> translater en (20, 30) pour être dans le plateau.
+        let items = r#"[{"geo":42,"matrix":[1,0,0,1,20,30]}]"#;
+        let out: serde_json::Value =
+            serde_json::from_str(&generate_toolpath(items, &params_json, "")).unwrap();
+        assert!(out["toolpath"]["stats"]["cut_length_mm"].as_f64().unwrap() > 30.0);
+        assert!(out["gpgl"]["byte_count"].as_u64().unwrap() > 20);
+
+        let test_out: serde_json::Value =
+            serde_json::from_str(&generate_test_cut(&params_json, "")).unwrap();
+        assert_eq!(test_out["toolpath"]["paths"].as_array().unwrap().len(), 2);
+        assert!(test_out["gpgl"]["byte_count"].as_u64().unwrap() > 20);
     }
 }

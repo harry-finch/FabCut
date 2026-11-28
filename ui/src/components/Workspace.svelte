@@ -22,6 +22,7 @@
   import type { Machine } from '../lib/engine.svelte';
   import { doc, refPoint, type Drawing } from '../lib/document.svelte';
   import { cleaning } from '../lib/cleaning.svelte';
+  import { cutting } from '../lib/cutting.svelte';
   import { apply, invert, rotateAbout, scaleAbout, then, translate, type M, type Pt } from '../lib/affine';
 
   let {
@@ -40,7 +41,24 @@
   const MARGIN = 32;
   const MIN_SCALE = 0.05 * PX_PER_MM;
   const MAX_SCALE = 40 * PX_PER_MM;
-  const TOKENS = ['canvas-bg', 'bed-fill', 'bed-edge', 'bed-grid', 'bed-grid-major', 'bed-origin', 'ctrl', 'ctrl-edge', 'ctrl-active', 'ctrl-active-fill', 'drawing-open'];
+  const TOKENS = [
+    'canvas-bg',
+    'bed-fill',
+    'bed-edge',
+    'bed-grid',
+    'bed-grid-major',
+    'bed-origin',
+    'ctrl',
+    'ctrl-edge',
+    'ctrl-active',
+    'ctrl-active-fill',
+    'drawing-open',
+    'cut-outside',
+    'cut-inside',
+    'cut-line',
+    'travel-path',
+    'sim-head',
+  ];
   /** Distance de prise d'un tracé, en px. */
   const HIT = 8;
 
@@ -147,6 +165,7 @@
     ctx.fill();
 
     drawDrawings(ctx);
+    if (tools.active === 'cut') drawToolpath(ctx);
   }
 
   const sx = (x: number) => view.ox + x * view.s;
@@ -263,6 +282,158 @@
     });
   }
 
+  /** Outil Découpe : superposition du parcours ordonné, déplacements lame levée et tête simulée. */
+  function drawToolpath(ctx: CanvasRenderingContext2D) {
+    const res = cutting.result;
+    if (!res) return;
+    const tp = res.toolpath;
+
+    // 1. Déplacements lame levée en pointillés.
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = colors['travel-path'];
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const tr of tp.travels) {
+      ctx.moveTo(sx(tr.from[0]), sy(tr.from[1]));
+      ctx.lineTo(sx(tr.to[0]), sy(tr.to[1]));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 2. Construire la chronologie exacte (déplacements + coupes) pour la simulation.
+    type SimSeg = { x0: number; y0: number; x1: number; y1: number; cut: boolean; color: string; len: number };
+    const timeline: SimSeg[] = [];
+    let cx = 0;
+    let cy = 0;
+    const pathColor = (closed: boolean, depth: number) =>
+      !closed ? colors['cut-line'] : depth > 0 ? colors['cut-inside'] : colors['cut-outside'];
+
+    for (const p of tp.paths) {
+      if (p.pts.length < 4) continue;
+      const startX = p.pts[0];
+      const startY = p.pts[1];
+      const dTravel = Math.hypot(startX - cx, startY - cy);
+      if (dTravel > 1e-4) {
+        timeline.push({ x0: cx, y0: cy, x1: startX, y1: startY, cut: false, color: colors['travel-path'], len: dTravel });
+      }
+      const color = pathColor(p.closed, p.depth);
+      for (let i = 0; i + 3 < p.pts.length; i += 2) {
+        const ax = p.pts[i];
+        const ay = p.pts[i + 1];
+        const bx = p.pts[i + 2];
+        const by = p.pts[i + 3];
+        const l = Math.hypot(bx - ax, by - ay);
+        if (l > 1e-6) timeline.push({ x0: ax, y0: ay, x1: bx, y1: by, cut: true, color, len: l });
+      }
+      cx = p.pts[p.pts.length - 2];
+      cy = p.pts[p.pts.length - 1];
+    }
+    const dHome = Math.hypot(cx, cy);
+    if (dHome > 1e-4) {
+      timeline.push({ x0: cx, y0: cy, x1: 0, y1: 0, cut: false, color: colors['travel-path'], len: dHome });
+    }
+
+    const totalLen = timeline.reduce((acc, s) => acc + s.len, 0);
+    const target = totalLen * cutting.simProgress;
+
+    // 3. Tracer les contours en atténuant la partie pas encore parcourue si simulation < 100 %.
+    let acc = 0;
+    let head: { x: number; y: number; cut: boolean } | null = null;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (const seg of timeline) {
+      const nextAcc = acc + seg.len;
+      if (seg.cut) {
+        const done = nextAcc <= target + 1e-6;
+        const partial = !done && acc < target;
+        if (done) {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = seg.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx(seg.x0), sy(seg.y0));
+          ctx.lineTo(sx(seg.x1), sy(seg.y1));
+          ctx.stroke();
+        } else if (partial) {
+          const frac = (target - acc) / seg.len;
+          const hx = seg.x0 + (seg.x1 - seg.x0) * frac;
+          const hy = seg.y0 + (seg.y1 - seg.y0) * frac;
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = seg.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx(seg.x0), sy(seg.y0));
+          ctx.lineTo(sx(hx), sy(hy));
+          ctx.stroke();
+          ctx.globalAlpha = 0.25;
+          ctx.beginPath();
+          ctx.moveTo(sx(hx), sy(hy));
+          ctx.lineTo(sx(seg.x1), sy(seg.y1));
+          ctx.stroke();
+        } else {
+          ctx.globalAlpha = 0.25;
+          ctx.strokeStyle = seg.color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx(seg.x0), sy(seg.y0));
+          ctx.lineTo(sx(seg.x1), sy(seg.y1));
+          ctx.stroke();
+        }
+      }
+      if (!head && target >= acc && target <= nextAcc + 1e-6) {
+        const frac = seg.len > 0 ? Math.max(0, Math.min(1, (target - acc) / seg.len)) : 0;
+        head = {
+          x: seg.x0 + (seg.x1 - seg.x0) * frac,
+          y: seg.y0 + (seg.y1 - seg.y0) * frac,
+          cut: seg.cut,
+        };
+      }
+      acc = nextAcc;
+    }
+
+    // 4. Pastilles de départ numérotées (1re passe des premiers contours pour lisibilité).
+    ctx.globalAlpha = 1;
+    let order = 0;
+    ctx.font = `600 10px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of tp.paths) {
+      if (p.pass !== 1 || p.pts.length < 2) continue;
+      order += 1;
+      const px = sx(p.pts[0]);
+      const py = sy(p.pts[1]);
+      ctx.fillStyle = pathColor(p.closed, p.depth);
+      ctx.beginPath();
+      ctx.arc(px, py, order <= 20 ? 7 : 3, 0, Math.PI * 2);
+      ctx.fill();
+      if (order <= 20) {
+        ctx.fillStyle = colors['ctrl-edge'];
+        ctx.fillText(String(order), px, py + 0.5);
+      }
+    }
+
+    // 5. Tête de lame simulée lorsque la simulation est en cours ou déplacée.
+    if (head && cutting.simProgress < 1) {
+      const hx = sx(head.x);
+      const hy = sy(head.y);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = colors['ctrl-edge'];
+      ctx.beginPath();
+      ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = colors['sim-head'];
+      ctx.fillStyle = colors['sim-head'];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+      if (head.cut) ctx.fill();
+      else ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Un défaut choisi dans la liste : la vue se centre dessus, assez près pour le voir.
   $effect(() => {
     const f = cleaning.focused;
@@ -336,7 +507,20 @@
   });
 
   $effect(() => {
-    void [view, width, height, machine, drawings, selected, tools.active, doc.lock, cleaning.preview, cleaning.focused];
+    void [
+      view,
+      width,
+      height,
+      machine,
+      drawings,
+      selected,
+      tools.active,
+      doc.lock,
+      cleaning.preview,
+      cleaning.focused,
+      cutting.result,
+      cutting.simProgress,
+    ];
     zoom = view.s / PX_PER_MM;
     request();
   });

@@ -4,14 +4,19 @@
 
 import { storageKey } from './app';
 import type {
+  AxisMapping,
   BedConfig,
   CleanCounts,
   CleanOptions,
   CleanPreview,
+  CutErrorCode,
+  CutJobResult,
+  CutParams,
   ImportFailure,
   Machine,
   MachineErrorCode,
   MachineSpec,
+  MaterialPreset,
   Placement,
   Report,
   Unit,
@@ -146,6 +151,34 @@ class Engine {
   /** Nettoie `geo` et range le résultat sous `next` (l'ancienne géométrie reste, pour annuler). */
   cleanApply(geo: number, opts: CleanOptions, k: number, next: number): Promise<{ report: Report; snaps: number[]; counts: CleanCounts } | { error: string }> {
     return this.#call({ kind: 'clean', geo, opts: JSON.stringify(opts), k, next });
+  }
+
+  /** Préréglages matières de la machine active. */
+  cutPresets(): Promise<MaterialPreset[]> {
+    return this.#call({ kind: 'cut_presets' });
+  }
+
+  /** Génère le parcours d'outil et le flux GPGL pour les dessins posés. */
+  generateToolpath(
+    items: { geo: number; matrix: M }[],
+    params: CutParams,
+    mapping?: AxisMapping | null,
+  ): Promise<CutJobResult | { error: CutErrorCode }> {
+    return this.#call({
+      kind: 'generate_toolpath',
+      items: JSON.stringify(items),
+      params: JSON.stringify(params),
+      mapping: mapping ? JSON.stringify(mapping) : '',
+    });
+  }
+
+  /** Génère le parcours et le flux GPGL du motif de test 10 × 10 mm. */
+  generateTestCut(params: CutParams, mapping?: AxisMapping | null): Promise<CutJobResult | { error: CutErrorCode }> {
+    return this.#call({
+      kind: 'generate_test_cut',
+      params: JSON.stringify(params),
+      mapping: mapping ? JSON.stringify(mapping) : '',
+    });
   }
 }
 

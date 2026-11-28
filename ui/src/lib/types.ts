@@ -140,6 +140,93 @@ export interface Machine {
 
 export type MachineErrorCode = 'machine.unknown' | 'machine.media_unsupported' | 'machine.size_out_of_range' | 'machine.invalid_config';
 
+export type OffsetMode = 'hardware' | 'software' | 'none';
+
+export interface CutParams {
+  speed: number;
+  force: number;
+  passes: number;
+  overcut_mm: number;
+  blade_offset_mm: number;
+  offset_mode: OffsetMode;
+  blade_depth?: number;
+  tool: number;
+}
+
+export interface MaterialPreset {
+  id: string;
+  machine_id: string;
+  params: CutParams;
+}
+
+export interface AxisMapping {
+  swap_axes: boolean;
+  invert_x: boolean;
+  invert_y: boolean;
+}
+
+export interface CutPath {
+  closed: boolean;
+  depth: number;
+  pass: number;
+  pts: number[];
+}
+
+export interface TravelMove {
+  from: [number, number];
+  to: [number, number];
+}
+
+export interface ToolpathStats {
+  contours: number;
+  passes: number;
+  lifts: number;
+  cut_length_mm: number;
+  travel_length_mm: number;
+  estimated_seconds: number;
+}
+
+export type ToolpathWarning =
+  | { code: 'toolpath.open_contours'; count: number }
+  | { code: 'toolpath.tiny_segments'; count: number }
+  | { code: 'toolpath.skipped_construction'; count: number };
+
+export interface Toolpath {
+  paths: CutPath[];
+  travels: TravelMove[];
+  stats: ToolpathStats;
+  warnings: ToolpathWarning[];
+}
+
+export interface GpglOutput {
+  bytes: number[];
+  preview_lines: string[];
+  command_count: number;
+  byte_count: number;
+  dialect: Dialect;
+  axis_mapping: AxisMapping;
+}
+
+export interface CutJobResult {
+  toolpath: Toolpath;
+  gpgl: GpglOutput;
+}
+
+export type CutErrorCode =
+  | 'cut.speed_out_of_range'
+  | 'cut.force_out_of_range'
+  | 'cut.passes_out_of_range'
+  | 'cut.blade_depth_out_of_range'
+  | 'cut.offset_out_of_range'
+  | 'cut.overcut_out_of_range'
+  | 'cut.tool_unsupported'
+  | 'cut.invalid_params'
+  | 'toolpath.empty'
+  | 'toolpath.outside_bed'
+  | 'toolpath.invalid_items'
+  | 'gpgl.invalid_mapping'
+  | 'place.unknown';
+
 export interface CleanPreview {
   counts: CleanCounts;
   closed: number;

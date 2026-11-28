@@ -86,7 +86,9 @@
   --cut-inside: #e070d4;
   --cut-line: #4fc3d9;
   --cut-skip: #8a8f96;
-  /* Parcours (outil Parcours) : déplacements jet coupé. */
+  /* Parcours (outil Découpe) : déplacements lame levée et tête simulée. */
+  --travel-path: #8a8f96;
+  --sim-head: #2dd4bf;
 
   /* Fenêtres et infobulles. */
   --backdrop: rgb(0 0 0 / 0.5);
@@ -177,6 +179,8 @@
   --cut-inside: #a8239f;
   --cut-line: #0b78b0;
   --cut-skip: #7a7f86;
+  --travel-path: #7a7f86;
+  --sim-head: #0e7350;
 
   --segment-track: #e3e3e3;
   --track: #e0e0e0;

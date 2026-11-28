@@ -2,7 +2,7 @@
 id: R-003
 titre: "Régler les paramètres de coupe"
 resume: "Régler les paramètres de coupe (vitesse, force, lame, passes, déport) avec préréglages matières selon la machine, générer et prévisualiser le parcours d'outil, et exporter le fichier GPGL."
-statut: specifiee
+statut: a-tester
 cree: 2026-11-18
 maj: 2026-11-28
 livree:
