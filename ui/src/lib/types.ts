@@ -233,3 +233,95 @@ export interface CleanPreview {
   open: number;
   defects: Defect[];
 }
+
+export interface EndpointDetail {
+  address: number;
+  direction: string;
+  transfer_type: string;
+  max_packet_size: number;
+}
+
+export interface InterfaceDetail {
+  number: number;
+  alternate: number;
+  class: number;
+  subclass: number;
+  protocol: number;
+  name?: string | null;
+  endpoints: EndpointDetail[];
+}
+
+export interface UsbDeviceInfo {
+  id: string;
+  vid: number;
+  pid: number;
+  manufacturer?: string | null;
+  product?: string | null;
+  serial?: string | null;
+  matched_machine_id?: string | null;
+  simulated: boolean;
+  bus_id: string;
+  device_address: number;
+  interfaces: InterfaceDetail[];
+}
+
+export interface UsbError {
+  code: string;
+  detail: string;
+}
+
+export interface TransportOptions {
+  chunk_size: number;
+  chunk_delay_ms: number;
+  read_timeout_ms: number;
+  write_timeout_ms: number;
+  interface_override?: number | null;
+  ep_out_override?: number | null;
+  ep_in_override?: number | null;
+}
+
+export interface TraceEntry {
+  seq: number;
+  elapsed_ms: number;
+  direction: 'TX' | 'RX' | 'INFO' | 'ERR' | string;
+  byte_count: number;
+  ascii: string;
+  hex: string;
+  note: string;
+}
+
+export interface ProbeResult {
+  device: UsbDeviceInfo;
+  status_raw?: string | null;
+  status_hex?: string | null;
+  firmware?: string | null;
+  calibration?: string | null;
+  traces: TraceEntry[];
+}
+
+export interface RawExchangeResult {
+  sent_bytes: number;
+  response_bytes: number[];
+  response_ascii: string;
+  response_hex: string;
+  traces: TraceEntry[];
+}
+
+export interface SendProgress {
+  sent_bytes: number;
+  total_bytes: number;
+  percent: number;
+  chunk_index: number;
+  total_chunks: number;
+  state: 'sending' | 'done' | 'cancelled' | 'error' | string;
+  error?: UsbError | null;
+}
+
+export interface SendSummary {
+  sent_bytes: number;
+  total_bytes: number;
+  chunks_sent: number;
+  cancelled: boolean;
+  duration_ms: number;
+  traces: TraceEntry[];
+}

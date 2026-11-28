@@ -2,7 +2,7 @@
 
 > Ce fichier est repris dans CLAUDE.md.
 
-FabCut génère des parcours d'outil pour découpeuses vinyle (Silhouette Cameo 3, Graphtec Cutting Pro). Workspace Rust (`fabcut-core` pur, `fabcut-wasm`) + interface Svelte 5 dans `ui/`, base reprise de FabOMX. Lire [README.md](README.md) et [STATUS.md](STATUS.md) avant de modifier.
+FabCut génère des parcours d'outil et pilote par USB des découpeuses vinyle (Silhouette Cameo 3, Graphtec FC8600-60, Graphtec FC9000-75). Workspace Rust (`fabcut-core` pur, `fabcut-wasm`) + application de bureau Tauri v2 (`crates/fabcut-desktop`, exclue du workspace moteur) + interface Svelte 5 dans `ui/`, base reprise de FabOMX. Lire [README.md](README.md) et [STATUS.md](STATUS.md) avant de modifier.
 
 ## Skills à utiliser (`.agents/skills/`)
 
@@ -45,14 +45,19 @@ fabboard roadmap lint
 - Import : lignes, arcs et cercles restent exacts ; les autres courbes deviennent des arcs tangents à 0,01 mm près (`CURVE_TOL`, `arcs::biarcs`).
 - Un dessin posé garde sa géométrie d'origine (dans le moteur) et une seule matrice affine : toute transformation se compose à cette matrice et se recalcule depuis l'origine (`place.rs`). `ui/src/lib/affine.ts` reprend les formules d'`Affine` du moteur : les garder identiques.
 - Nettoyage (`clean.rs`) : rien n'est inventé ; un nettoyage range une nouvelle géométrie sous un nouvel identifiant dans le moteur, l'ancienne reste pour annuler.
-- La surface de travail (`machine.rs`) est provisoire (305 × 305 mm) jusqu'aux machines (R-002).
+- Catalogue des machines (`machine.rs`) : Silhouette Cameo 3 (tapis 12×12", 12×24", rouleau), Graphtec FC8600-60 (laize 50–610 mm) et Graphtec FC9000-75 (laize 50–762 mm).
+- Parcours d'outil (`toolpath.rs`) et GPGL (`gpgl.rs`) : aplatissement des arcs à `TOOLPATH_TOL = 0,05 mm` (distinct de `CURVE_TOL = 0,01 mm`), tri contours intérieurs avant extérieurs, dialectes GPGL isolés (`gpgl-silhouette` / `gpgl-graphtec`) et strictement déterministes.
+- Pilotage USB (`crates/fabcut-desktop`) : Tauri `~2.11.6` + `tauri-build ~2.6.3` (`resolver = "3"`, compatible Rust 1.88) + `nusb 0.2.9` derrière le trait `UsbTransport` (`NusbTransport` + `MockTransport`), mode debug USB intégré.
 - Interface : aucune couleur en dur dans les composants ni dans le dessin de l'espace de travail, tout passe par les jetons de `ui/src/app.css` ; textes par `t('clé')`, `fr.ts` est la référence et `en.ts` a les mêmes clés.
 - Mettre à jour la documentation dans le même changement que le comportement.
 
 ## Commandes
 
 - Installation : `cd ui && npm install` (Rust 1.88, `wasm-pack`, Node.js).
-- Tests : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo fmt --all --check`, `cd ui && npm run check`.
+- Tests moteur : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo fmt --all --check`.
+- Tests bureau/USB : `cargo test --manifest-path crates/fabcut-desktop/Cargo.toml`, `cargo clippy --manifest-path crates/fabcut-desktop/Cargo.toml --all-targets`, `cargo fmt --manifest-path crates/fabcut-desktop/Cargo.toml --check`.
+- Vérification UI : `cd ui && npm run check`.
 - Moteur pour l'interface : `cd ui && npm run wasm` (relancer après une modification du moteur).
-- Développement : `cd ui && npm run dev` → http://localhost:5173
-- Build : `cd ui && npm run build`.
+- Développement web : `cd ui && npm run dev` → http://localhost:5173
+- Développement bureau (USB natif) : `cd ui && npm run tauri:dev`
+- Build : `cd ui && npm run build` (web + WASM), `cd ui && npm run tauri:build` (bureau).

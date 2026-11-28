@@ -9,5 +9,6 @@ __pycache__/
 # Moteur compilé en WebAssembly (généré par `npm run wasm`)
 /ui/src/wasm/
 /ui/dist/
+/crates/fabcut-desktop/gen/
 
 branding/illustrations/*.png

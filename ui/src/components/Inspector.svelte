@@ -8,6 +8,7 @@
   import Transform from './Transform.svelte';
   import CleanPanel from './CleanPanel.svelte';
   import CutPanel from './CutPanel.svelte';
+  import UsbPanel from './UsbPanel.svelte';
   import Segmented from './Segmented.svelte';
   import NumField from './NumField.svelte';
   import Alerts, { type Alert } from './Alerts.svelte';
@@ -105,6 +106,7 @@
   <CleanPanel {drawing} />
 {:else if tools.active === 'cut'}
   <CutPanel />
+  <UsbPanel />
 {/if}
 {#if drawing && tools.active !== 'cut'}
   {#if tools.active !== 'clean'}<Transform {drawing} />{/if}
