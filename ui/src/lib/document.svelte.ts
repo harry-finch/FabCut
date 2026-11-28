@@ -186,6 +186,14 @@ class Doc {
     this.selected = id;
     if (id == null) this.picking = false;
   }
+
+  /** Recalcule les boîtes et avertissements de débord après changement de machine ou de support. */
+  recheckAll() {
+    for (const d of this.drawings) {
+      void this.#place(d);
+    }
+  }
 }
 
 export const doc = new Doc();
+engine.onMachineChange(() => doc.recheckAll());

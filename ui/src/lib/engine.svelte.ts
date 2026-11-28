@@ -1,27 +1,67 @@
-// Client du moteur (Web Worker) : état de chargement, version et machine
-// cible, lus par la barre d'état, l'espace de travail et l'inspecteur ; les
-// lectures de fichiers passent par des promesses.
+// Client du moteur (Web Worker) : état de chargement, version, catalogue et
+// machine active, lus par la barre d'état, l'espace de travail et l'inspecteur ;
+// les appels passent par des promesses.
 
-import type { CleanCounts, CleanOptions, CleanPreview, ImportFailure, Placement, Report, Unit } from './types';
+import { storageKey } from './app';
+import type {
+  BedConfig,
+  CleanCounts,
+  CleanOptions,
+  CleanPreview,
+  ImportFailure,
+  Machine,
+  MachineErrorCode,
+  MachineSpec,
+  Placement,
+  Report,
+  Unit,
+} from './types';
 import type { M } from './affine';
 
-/** Surface de travail, en mm, origine en bas à gauche. */
-export interface Machine {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-}
+export type { Machine, MachineSpec, BedConfig };
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
+
+const MACHINE_KEY = storageKey('machine.v1');
+
+function readSavedConfig(): BedConfig | null {
+  try {
+    const raw = localStorage.getItem(MACHINE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.machine_id === 'string' &&
+      typeof parsed.media_id === 'string' &&
+      typeof parsed.width === 'number' &&
+      typeof parsed.height === 'number'
+    ) {
+      return parsed as BedConfig;
+    }
+  } catch {
+    /* stockage indisponible ou corrompu */
+  }
+  return null;
+}
+
+function saveConfig(cfg: BedConfig) {
+  try {
+    localStorage.setItem(MACHINE_KEY, JSON.stringify(cfg));
+  } catch {
+    /* ignoré */
+  }
+}
 
 class Engine {
   state = $state<'loading' | 'ready' | 'failed'>('loading');
   version = $state<string | undefined>();
+  machines = $state.raw<MachineSpec[]>([]);
   machine = $state<Machine | null>(null);
+  machineError = $state<MachineErrorCode | null>(null);
   #worker: Worker | null = null;
   #seq = 0;
   #pending = new Map<number, Pending>();
+  #machineListeners = new Set<() => void>();
 
   constructor() {
     if (typeof Worker === 'undefined') return;
@@ -30,8 +70,11 @@ class Engine {
       const msg = ev.data;
       if (msg.kind === 'ready') {
         this.version = msg.version;
+        this.machines = msg.machines;
         this.machine = msg.machine;
         this.state = 'ready';
+        const saved = readSavedConfig();
+        if (saved) void this.setMachine(saved);
       } else if (msg.kind === 'failed') {
         console.error(msg.error);
         this.state = 'failed';
@@ -49,6 +92,11 @@ class Engine {
     this.#worker = worker;
   }
 
+  onMachineChange(fn: () => void): () => void {
+    this.#machineListeners.add(fn);
+    return () => this.#machineListeners.delete(fn);
+  }
+
   #call<T>(msg: Record<string, unknown>): Promise<T> {
     const id = ++this.#seq;
     return new Promise((resolve, reject) => {
@@ -56,6 +104,23 @@ class Engine {
       this.#pending.set(id, { resolve, reject });
       this.#worker.postMessage({ ...msg, id });
     });
+  }
+
+  /** Valide et applique la machine et le support actifs dans le moteur. */
+  async setMachine(config: BedConfig): Promise<Machine | { error: MachineErrorCode }> {
+    const res = await this.#call<Machine | { error: MachineErrorCode }>({
+      kind: 'set_machine',
+      config: JSON.stringify(config),
+    });
+    if ('error' in res) {
+      this.machineError = res.error;
+      return res;
+    }
+    this.machineError = null;
+    this.machine = res;
+    saveConfig({ machine_id: res.id, media_id: res.media, width: res.width, height: res.height });
+    for (const fn of this.#machineListeners) fn();
+    return res;
   }
 
   /** L'état d'un dessin SVG ou DXF ; `unit` absente : celle du fichier ; `clean` : nettoyé à l'import. */

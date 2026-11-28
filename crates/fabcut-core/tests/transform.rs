@@ -1,10 +1,10 @@
 //! Placement : critères d'acceptation de R-002, sur les fichiers de `fixtures/`.
 
+use fabcut_core::default_machine;
 use fabcut_core::drawing::Piece;
 use fabcut_core::geom::{Affine, Seg, P};
 use fabcut_core::import::parse;
 use fabcut_core::place::{place, snap_points, transform, PlaceWarning};
-use fabcut_core::DEFAULT_BED;
 
 fn pieces(name: &str) -> Vec<Piece> {
     let text = std::fs::read_to_string(format!(
@@ -25,7 +25,7 @@ fn quarter_turn_swaps_width_and_height_around_the_centre() {
     let p = place(
         &rect,
         Affine::rotate_about(P::new(50.0, 20.0), 90.0),
-        &DEFAULT_BED,
+        &default_machine(),
     );
     assert!(
         close(p.width, 40.0, 1e-9) && close(p.height, 100.0, 1e-9),
@@ -49,7 +49,7 @@ fn similarities_keep_arcs_exact() {
         panic!("arc attendu : {:?}", out[0].segs)
     };
     assert!(close(r, 37.5, 1e-9));
-    assert!(place(&arc, m, &DEFAULT_BED).warnings.is_empty());
+    assert!(place(&arc, m, &default_machine()).warnings.is_empty());
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn free_scale_turns_a_circle_into_an_ellipse_and_warns() {
     let p = place(
         &circle,
         Affine::scale_about(P::new(0.0, 0.0), 2.0, 1.0),
-        &DEFAULT_BED,
+        &default_machine(),
     );
     assert!(
         close(p.width, 40.0, 0.01) && close(p.height, 20.0, 0.01),
@@ -106,7 +106,11 @@ fn thirty_six_turns_of_ten_degrees_come_back_home() {
 fn turning_about_a_corner_keeps_the_corner() {
     let rect = pieces("rect-100x40.dxf");
     let corner = P::new(100.0, 40.0);
-    let p = place(&rect, Affine::rotate_about(corner, 90.0), &DEFAULT_BED);
+    let p = place(
+        &rect,
+        Affine::rotate_about(corner, 90.0),
+        &default_machine(),
+    );
     // Le coin (100, 40) reste en place : il devient le coin haut gauche de la boîte tournée.
     let [x0, y0, x1, y1] = p.bbox;
     assert!(
@@ -126,11 +130,11 @@ fn turning_about_a_corner_keeps_the_corner() {
 #[test]
 fn square_at_250_overflows_by_45mm() {
     let square = pieces("square-100mm.dxf");
-    let p = place(&square, Affine::translate(250.0, 0.0), &DEFAULT_BED);
+    let p = place(&square, Affine::translate(250.0, 0.0), &default_machine());
     assert!(p.warnings.iter().any(
         |w| matches!(w, PlaceWarning::Overflow { x, y } if close(*x, 45.0, 1e-9) && *y == 0.0)
     ));
-    assert!(place(&square, Affine::IDENTITY, &DEFAULT_BED)
+    assert!(place(&square, Affine::IDENTITY, &default_machine())
         .warnings
         .is_empty());
 }

@@ -8,7 +8,7 @@ use fabcut_core::clean::Options;
 use fabcut_core::drawing::Parsed;
 use fabcut_core::geom::Affine;
 use fabcut_core::import::{analyze, parse, Format};
-use fabcut_core::{Source, Unit, DEFAULT_BED};
+use fabcut_core::{default_machine, resolve_bed, BedConfig, Machine, Source, Unit, MACHINES};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
@@ -24,10 +24,15 @@ struct Stored {
 
 thread_local! {
     static GEOMETRIES: RefCell<HashMap<u32, Stored>> = RefCell::new(HashMap::new());
+    static ACTIVE_MACHINE: RefCell<Machine> = RefCell::new(default_machine());
 }
 
 fn error(code: &str) -> String {
     serde_json::json!({ "error": code }).to_string()
+}
+
+fn active_machine() -> Machine {
+    ACTIVE_MACHINE.with(|m| m.borrow().clone())
 }
 
 /// Réglages de nettoyage en JSON ; vide : pas de nettoyage.
@@ -50,13 +55,43 @@ pub fn engine_version() -> String {
     fabcut_core::VERSION.to_string()
 }
 
+/// Catalogue complet des machines prises en charge, en JSON.
+#[wasm_bindgen]
+pub fn machines() -> String {
+    serde_json::to_string(MACHINES).expect("catalogue machines sérialisable")
+}
+
+/// Machine active (surface et capacités), en JSON.
+#[wasm_bindgen]
+pub fn machine() -> String {
+    serde_json::to_string(&active_machine()).expect("machine sérialisable")
+}
+
+/// Sélectionne et valide la machine et le support actifs (`BedConfig` JSON).
+/// Rend la machine active en JSON, ou `{"error": "<code stable>"}`.
+#[wasm_bindgen]
+pub fn set_machine(config_json: &str) -> String {
+    let Ok(cfg) = serde_json::from_str::<BedConfig>(config_json) else {
+        return error("machine.invalid_config");
+    };
+    match resolve_bed(&cfg) {
+        Ok(m) => {
+            let out = serde_json::to_string(&m).expect("machine sérialisable");
+            ACTIVE_MACHINE.with(|slot| *slot.borrow_mut() = m);
+            out
+        }
+        Err(e) => error(e.code()),
+    }
+}
+
 /// L'état d'un dessin SVG ou DXF pour le dialogue d'import, en JSON. `unit`
 /// vide : l'unité du fichier. `clean` : réglages de « Nettoyer à l'import »,
 /// ou vide. Un refus donne `{"error": "<code stable>"}`.
 #[wasm_bindgen]
 pub fn inspect(text: &str, unit: &str, clean: &str) -> String {
     let unit = Unit::parse(unit);
-    match fabcut_core::import::import_with(text, unit, options(clean).as_ref(), &DEFAULT_BED) {
+    let bed = active_machine();
+    match fabcut_core::import::import_with(text, unit, options(clean).as_ref(), &bed) {
         Ok(report) => serde_json::to_string(&report).expect("rapport sérialisable"),
         Err(e) => error(e.code()),
     }
@@ -92,16 +127,13 @@ pub fn load(geo: u32, text: &str, unit: &str, clean: &str) -> String {
 /// boîte, ses dimensions et ses avertissements, en JSON.
 #[wasm_bindgen]
 pub fn place(geo: u32, m: &[f64]) -> String {
+    let bed = active_machine();
     GEOMETRIES.with(|g| {
         let g = g.borrow();
         let (Some(s), [a, b, c, d, e, f]) = (g.get(&geo), m) else {
             return error("place.unknown");
         };
-        let p = fabcut_core::place::place(
-            &s.parsed.pieces,
-            Affine([*a, *b, *c, *d, *e, *f]),
-            &DEFAULT_BED,
-        );
+        let p = fabcut_core::place::place(&s.parsed.pieces, Affine([*a, *b, *c, *d, *e, *f]), &bed);
         serde_json::to_string(&p).expect("placement sérialisable")
     })
 }
@@ -127,6 +159,7 @@ pub fn clean_apply(geo: u32, opts: &str, k: f64, new_geo: u32) -> String {
     let Some(o) = options(opts) else {
         return error("clean.options");
     };
+    let bed = active_machine();
     GEOMETRIES.with(|g| {
         let mut g = g.borrow_mut();
         let Some(s) = g.get(&geo) else {
@@ -137,14 +170,7 @@ pub fn clean_apply(geo: u32, opts: &str, k: f64, new_geo: u32) -> String {
             pieces,
             ignored: s.parsed.ignored.clone(),
         };
-        let report = analyze(
-            s.format,
-            parsed.clone(),
-            s.unit,
-            s.detected,
-            s.source,
-            &DEFAULT_BED,
-        );
+        let report = analyze(s.format, parsed.clone(), s.unit, s.detected, s.source, &bed);
         let out =
             serde_json::json!({ "report": report, "snaps": snaps(&parsed), "counts": counts })
                 .to_string();
@@ -158,12 +184,6 @@ pub fn clean_apply(geo: u32, opts: &str, k: f64, new_geo: u32) -> String {
         g.insert(new_geo, stored);
         out
     })
-}
-
-/// Machine cible (zone de coupe en mm), en JSON.
-#[wasm_bindgen]
-pub fn machine() -> String {
-    serde_json::to_string(&DEFAULT_BED).expect("machine sérialisable")
 }
 
 #[cfg(test)]
@@ -210,7 +230,6 @@ mod tests {
         let done: serde_json::Value =
             serde_json::from_str(&clean_apply(10, &opts, 1.0, 11)).unwrap();
         assert_eq!(done["report"]["closed"], 1);
-        // L'ancienne géométrie reste, pour annuler.
         let old: serde_json::Value = serde_json::from_str(&clean_preview(10, &opts, 1.0)).unwrap();
         assert_eq!(old["counts"]["joins"], 1);
         let new: serde_json::Value = serde_json::from_str(&clean_preview(11, &opts, 1.0)).unwrap();
@@ -218,9 +237,34 @@ mod tests {
     }
 
     #[test]
-    fn machine_json_carries_bed_size() {
-        let v: serde_json::Value = serde_json::from_str(&machine()).unwrap();
-        assert_eq!(v["id"], "default");
-        assert_eq!(v["width"], 305.0);
+    fn machine_catalog_and_switching_work() {
+        let list: serde_json::Value = serde_json::from_str(&machines()).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 3);
+
+        let cur: serde_json::Value = serde_json::from_str(&machine()).unwrap();
+        assert_eq!(cur["id"], "silhouette-cameo-3");
+        assert_eq!(cur["width"], 305.0);
+
+        let switched: serde_json::Value = serde_json::from_str(&set_machine(
+            r#"{"machine_id":"graphtec-fc8600-60","media_id":"roll","width":610,"height":800}"#,
+        ))
+        .unwrap();
+        assert_eq!(switched["id"], "graphtec-fc8600-60");
+        assert_eq!(switched["width"], 610.0);
+        assert_eq!(switched["height"], 800.0);
+
+        let bad: serde_json::Value = serde_json::from_str(&set_machine(
+            r#"{"machine_id":"graphtec-fc8600-60","media_id":"roll","width":700,"height":800}"#,
+        ))
+        .unwrap();
+        assert_eq!(bad["error"], "machine.size_out_of_range");
+        // La machine active reste valide après un refus.
+        let still: serde_json::Value = serde_json::from_str(&machine()).unwrap();
+        assert_eq!(still["id"], "graphtec-fc8600-60");
+
+        // Revenir à la Cameo 3 pour ne pas affecter d'autres tests éventuels sur le même thread.
+        set_machine(
+            r#"{"machine_id":"silhouette-cameo-3","media_id":"mat-12x12","width":305,"height":305}"#,
+        );
     }
 }

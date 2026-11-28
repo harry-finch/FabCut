@@ -54,7 +54,16 @@
       .filter((w) => !(placement && w.code === 'import.larger_than_bed'))
       .map((w): Alert => {
       if (w.code === 'import.larger_than_bed')
-        return { code: w.code, severity: 'warning', message: t('import.warnings.larger', { w: fmtLen(w.width, ui.units, 1), h: fmtLen(w.height, ui.units, 1), bed: fmtLen(engine.machine?.width, ui.units, 1) }) };
+        return {
+          code: w.code,
+          severity: 'warning',
+          message: t('import.warnings.larger', {
+            w: fmtLen(w.width, ui.units, 1),
+            h: fmtLen(w.height, ui.units, 1),
+            bedW: fmtLen(engine.machine?.width, ui.units, 1),
+            bedH: fmtLen(engine.machine?.height, ui.units, 1),
+          }),
+        };
       if (w.code === 'import.ignored') return { code: w.code, severity: 'info', message: labelled(t('import.warnings.ignored', { n: w.count }), ignoredList()) };
       return { code: w.code, severity: 'warning', message: t('import.warnings.noClosed') };
     }),

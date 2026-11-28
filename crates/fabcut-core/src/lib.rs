@@ -14,7 +14,11 @@ mod svg;
 pub mod units;
 
 pub use import::{import, ImportError, Report};
-pub use machine::{Machine, DEFAULT_BED};
+pub use machine::{
+    default_machine, find_machine, machine_with_defaults, resolve_bed, BedConfig, Capabilities,
+    Dialect, IntRange, Machine, MachineError, MachineSpec, MediaSpec, UsbId, MACHINES,
+    USB_PID_CAMEO3, USB_VID_GRAPHTEC,
+};
 pub use units::{Source, Unit};
 
 /// Version du moteur (celle du workspace).

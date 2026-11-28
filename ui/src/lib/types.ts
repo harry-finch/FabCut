@@ -76,6 +76,70 @@ export interface Defect {
   gap?: number;
 }
 
+export type Dialect = 'gpgl-silhouette' | 'gpgl-graphtec';
+
+export interface IntRange {
+  min: number;
+  max: number;
+}
+
+export interface UsbId {
+  vid: number;
+  pid?: number;
+  product_match: string;
+}
+
+export interface MachineCapabilities {
+  speed: IntRange;
+  force: IntRange;
+  blade_depth?: IntRange;
+  tools: number;
+  passes_max: number;
+  step_mm: number;
+  dialect: Dialect;
+}
+
+export interface MediaSpec {
+  id: string;
+  width_min: number;
+  width_max: number;
+  default_width: number;
+  height_min: number;
+  height_max: number;
+  default_height: number;
+  width_adjustable: boolean;
+  height_adjustable: boolean;
+}
+
+export interface MachineSpec {
+  id: string;
+  name: string;
+  usb: UsbId;
+  capabilities: MachineCapabilities;
+  media: MediaSpec[];
+  default_media: string;
+}
+
+export interface BedConfig {
+  machine_id: string;
+  media_id: string;
+  width: number;
+  height: number;
+}
+
+/** Surface de travail active validée, en mm, origine en bas à gauche. */
+export interface Machine {
+  id: string;
+  name: string;
+  media: string;
+  width: number;
+  height: number;
+  capabilities: MachineCapabilities;
+  usb: UsbId;
+}
+
+export type MachineErrorCode = 'machine.unknown' | 'machine.media_unsupported' | 'machine.size_out_of_range' | 'machine.invalid_config';
+
 export interface CleanPreview {
   counts: CleanCounts;
   closed: number;

@@ -3,7 +3,7 @@
 use fabcut_core::drawing::Kind;
 use fabcut_core::geom::{Seg, P};
 use fabcut_core::import::{parse, Warning};
-use fabcut_core::{import, ImportError, Report, Source, Unit, DEFAULT_BED};
+use fabcut_core::{default_machine, import, ImportError, Report, Source, Unit};
 
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(format!(
@@ -14,7 +14,7 @@ fn fixture(name: &str) -> String {
 }
 
 fn open(name: &str, unit: Option<Unit>) -> Report {
-    import(&fixture(name), unit, &DEFAULT_BED).unwrap()
+    import(&fixture(name), unit, &default_machine()).unwrap()
 }
 
 fn close(a: f64, b: f64) -> bool {
@@ -185,21 +185,17 @@ fn bezier_is_read_as_arcs_within_10_microns() {
 
 #[test]
 fn unreadable_or_empty_files_are_refused() {
-    let err = |name: &str| import(&fixture(name), None, &DEFAULT_BED).unwrap_err();
+    let bed = default_machine();
+    let err = |name: &str| import(&fixture(name), None, &bed).unwrap_err();
     assert_eq!(err("empty.svg"), ImportError::Empty);
     assert_eq!(err("garbage.txt"), ImportError::UnknownFormat);
     assert_eq!(err("no-geometry.svg"), ImportError::Empty);
     assert_eq!(
-        import("<svg", None, &DEFAULT_BED).unwrap_err(),
+        import("<svg", None, &bed).unwrap_err(),
         ImportError::Unreadable
     );
     assert_eq!(
-        import(
-            "0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n",
-            None,
-            &DEFAULT_BED
-        )
-        .unwrap_err(),
+        import("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n", None, &bed).unwrap_err(),
         ImportError::Empty
     );
     assert_eq!(err("empty.svg").code(), "import.empty");
