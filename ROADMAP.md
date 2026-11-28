@@ -6,12 +6,12 @@
 
 ## Restant à faire
 
-1. **[R-002 Définir les machines](roadmap/items/R-002-definir-les-machines.md)** · Idée
-   Déclarer les machines (Silhouette Cameo 3, Graphtec Cutting Pro) : taille de la surface de coupe et paramètres propres à chacune.
-2. **[R-003 Régler les paramètres de coupe](roadmap/items/R-003-regler-les-parametres-de-coupe.md)** · Idée
-   Paramètres de coupe (vitesse, pression, lame, passes…) à régler pour une découpe, selon la machine.
-3. **[R-004 Piloter la machine par USB](roadmap/items/R-004-piloter-la-machine-par-usb.md)** · Idée
-   Envoyer les parcours d'outil à la découpeuse et la commander directement par USB.
+1. **[R-002 Définir les machines](roadmap/items/R-002-definir-les-machines.md)** · Spécifiée
+   Déclarer les machines (Silhouette Cameo 3, Graphtec FC8600-60 et FC9000-75) : surfaces de coupe, supports (tapis ou rouleau), plages de paramètres et sélection dans l'interface.
+2. **[R-003 Régler les paramètres de coupe](roadmap/items/R-003-regler-les-parametres-de-coupe.md)** · Spécifiée
+   Régler les paramètres de coupe (vitesse, force, lame, passes, déport) avec préréglages matières selon la machine, générer et prévisualiser le parcours d'outil, et exporter le fichier GPGL.
+3. **[R-004 Piloter la machine par USB](roadmap/items/R-004-piloter-la-machine-par-usb.md)** · Spécifiée
+   Emballer FabCut en application de bureau Tauri v2 avec transport USB natif Rust (nusb) pour détecter, interroger et piloter les découpeuses (Silhouette Cameo 3, Graphtec FC8600/FC9000), avec simulateur et protocole d'essai matériel prêt.
 
 ## Livré
 
