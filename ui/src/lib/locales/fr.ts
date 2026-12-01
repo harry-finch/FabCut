@@ -187,6 +187,13 @@ const fr = {
     rangeHint: 'Plage autorisée : {min} à {max}.',
     origin: 'Origine',
     originValue: 'en bas à gauche',
+    feed: 'Alimentation',
+    feeds: {
+      top: 'Bord haut ↑ (tapis / support)',
+      bottom: 'Bord bas ↓ (rouleau derrière)',
+    },
+    feedCanvasTop: 'Insertion du support',
+    feedCanvasBottom: 'Sens de sortie · rouleau derrière',
     protocol: 'Langage',
     dialects: {
       'gpgl-silhouette': 'GPGL (Silhouette)',

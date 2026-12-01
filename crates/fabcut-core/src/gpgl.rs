@@ -29,14 +29,15 @@ pub struct AxisMapping {
 }
 
 impl AxisMapping {
-    /// Correspondance par défaut pour un dialecte GPGL.
+    /// Correspondance par défaut pour un dialecte GPGL (rotation pure 90°, det = +1, sans miroir).
     ///
-    /// Hypothèses matérielles à confirmer lors des tests physiques (R-004) :
-    /// - `GpglSilhouette` (Silhouette Cameo 3) : origine matérielle en haut à gauche
-    ///   du tapis, axe 1 = avance tapis (Y plateau inversé), axe 2 = chariot (X plateau)
+    /// - `GpglSilhouette` (Silhouette Cameo 3) : tapis chargé par le bord haut,
+    ///   axe 1 = avance tapis (`height - y`), axe 2 = chariot (`x`)
     ///   => `swap_axes: true, invert_x: false, invert_y: true`.
-    /// - `GpglGraphtec` (Graphtec FC8600 / FC9000) : repère aligné sur le plateau
-    ///   (`swap_axes: false, invert_x: false, invert_y: false`).
+    /// - `GpglGraphtec` (Graphtec FC8600 / FC9000) : rouleau à l'arrière, sortie
+    ///   face à l'opérateur par le bord bas (`y = 0` à l'avant), origine matérielle
+    ///   avant-droite, axe 1 = avance rouleau (`y`), axe 2 = chariot (`width - x`)
+    ///   => `swap_axes: true, invert_x: true, invert_y: false`.
     pub const fn default_for(dialect: Dialect) -> AxisMapping {
         match dialect {
             Dialect::GpglSilhouette => AxisMapping {
@@ -45,8 +46,8 @@ impl AxisMapping {
                 invert_y: true,
             },
             Dialect::GpglGraphtec => AxisMapping {
-                swap_axes: false,
-                invert_x: false,
+                swap_axes: true,
+                invert_x: true,
                 invert_y: false,
             },
         }

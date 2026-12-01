@@ -77,6 +77,7 @@ export interface Defect {
 }
 
 export type Dialect = 'gpgl-silhouette' | 'gpgl-graphtec';
+export type FeedEdge = 'top' | 'bottom';
 
 export interface IntRange {
   min: number;
@@ -116,6 +117,7 @@ export interface MachineSpec {
   name: string;
   usb: UsbId;
   capabilities: MachineCapabilities;
+  feed_edge: FeedEdge;
   media: MediaSpec[];
   default_media: string;
 }
@@ -135,6 +137,7 @@ export interface Machine {
   width: number;
   height: number;
   capabilities: MachineCapabilities;
+  feed_edge: FeedEdge;
   usb: UsbId;
 }
 

@@ -21,7 +21,7 @@ pub use gpgl::{encode, encode_test_cut, test_cut_toolpath, AxisMapping, GpglOutp
 pub use import::{import, ImportError, Report};
 pub use machine::{
     default_machine, find_machine, machine_with_defaults, resolve_bed, BedConfig, Capabilities,
-    Dialect, IntRange, Machine, MachineError, MachineSpec, MediaSpec, UsbId, MACHINES,
+    Dialect, FeedEdge, IntRange, Machine, MachineError, MachineSpec, MediaSpec, UsbId, MACHINES,
     USB_PID_CAMEO3, USB_VID_GRAPHTEC,
 };
 pub use toolpath::{

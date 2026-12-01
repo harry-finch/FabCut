@@ -192,6 +192,8 @@
       {/if}
       <dt>{t('bed.origin')}</dt>
       <dd>{t('bed.originValue')}</dd>
+      <dt>{t('bed.feed')}</dt>
+      <dd>{t(`bed.feeds.${machine.feed_edge}` as Key)}</dd>
       <dt>{t('bed.protocol')}</dt>
       <dd class="tabular">{t(`bed.dialects.${machine.capabilities.dialect}` as Key)}</dd>
     </dl>

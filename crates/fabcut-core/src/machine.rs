@@ -14,6 +14,17 @@ pub enum Dialect {
     GpglGraphtec,
 }
 
+/// Bord du plateau affiché correspondant au sens d'insertion / d'alimentation
+/// du support face à la machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FeedEdge {
+    /// Chargement par l'avant vers l'arrière (tapis Silhouette Cameo 3 : flèche ↑ en haut).
+    Top,
+    /// Alimentation depuis le rouleau arrière vers l'avant (Graphtec FC : flèche ↓ en bas).
+    Bottom,
+}
+
 /// Identification USB d'un modèle de machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct UsbId {
@@ -81,6 +92,7 @@ pub struct MachineSpec {
     pub name: &'static str,
     pub usb: UsbId,
     pub capabilities: Capabilities,
+    pub feed_edge: FeedEdge,
     pub media: &'static [MediaSpec],
     pub default_media: &'static str,
 }
@@ -127,6 +139,8 @@ pub struct Machine {
     pub height: f64,
     /// Capacités de la machine active.
     pub capabilities: Capabilities,
+    /// Sens d'insertion / d'alimentation du support sur le plateau affiché.
+    pub feed_edge: FeedEdge,
     /// Identification USB de la machine active.
     pub usb: UsbId,
 }
@@ -241,6 +255,7 @@ pub const MACHINES: &[MachineSpec] = &[
             step_mm: 0.05,
             dialect: Dialect::GpglSilhouette,
         },
+        feed_edge: FeedEdge::Top,
         media: CAMEO3_MEDIA,
         default_media: "mat-12x12",
     },
@@ -261,6 +276,7 @@ pub const MACHINES: &[MachineSpec] = &[
             step_mm: 0.05,
             dialect: Dialect::GpglGraphtec,
         },
+        feed_edge: FeedEdge::Bottom,
         media: FC8600_60_MEDIA,
         default_media: "roll",
     },
@@ -281,6 +297,7 @@ pub const MACHINES: &[MachineSpec] = &[
             step_mm: 0.05,
             dialect: Dialect::GpglGraphtec,
         },
+        feed_edge: FeedEdge::Bottom,
         media: FC9000_75_MEDIA,
         default_media: "roll",
     },
@@ -311,6 +328,7 @@ pub fn machine_with_defaults(machine_id: &str) -> Result<Machine, MachineError> 
         width: media.default_width,
         height: media.default_height,
         capabilities: spec.capabilities,
+        feed_edge: spec.feed_edge,
         usb: spec.usb,
     })
 }
@@ -343,6 +361,7 @@ pub fn resolve_bed(config: &BedConfig) -> Result<Machine, MachineError> {
         width: config.width,
         height: config.height,
         capabilities: spec.capabilities,
+        feed_edge: spec.feed_edge,
         usb: spec.usb,
     })
 }

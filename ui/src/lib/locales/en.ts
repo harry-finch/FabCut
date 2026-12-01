@@ -189,6 +189,13 @@ const en: Shape<typeof fr> = {
     rangeHint: 'Allowed range: {min} to {max}.',
     origin: 'Origin',
     originValue: 'bottom left',
+    feed: 'Media feed',
+    feeds: {
+      top: 'Top edge ↑ (mat / media)',
+      bottom: 'Bottom edge ↓ (roll at rear)',
+    },
+    feedCanvasTop: 'Insert media here',
+    feedCanvasBottom: 'Feed direction · roll at rear',
     protocol: 'Language',
     dialects: {
       'gpgl-silhouette': 'GPGL (Silhouette)',

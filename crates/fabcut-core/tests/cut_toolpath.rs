@@ -619,6 +619,9 @@ fn gpgl_graphtec_dialect_header_and_quantization() {
         AxisMapping::default_for(Dialect::GpglGraphtec)
     );
     assert!(out.bytes.ends_with(b"H\x03"));
+    // Graphtec FC8600-60 : swap_axes=true, invert_x=true, invert_y=false (610×600 mm).
+    // (10, 20) -> a = 20 * 20 = 400, b = (610 - 10) * 20 = 12000.
+    // (35, 45) -> a = 45 * 20 = 900, b = (610 - 35) * 20 = 11500.
     assert_eq!(
         out.preview_lines,
         vec![
@@ -629,8 +632,8 @@ fn gpgl_graphtec_dialect_header_and_quantization() {
             "TC3,22<ETX>",
             "TC5,0<ETX>",
             "FC18<ETX>",
-            "M200,400<ETX>",
-            "D700,900<ETX>",
+            "M400,12000<ETX>",
+            "D900,11500<ETX>",
             "H<ETX>",
         ]
     );

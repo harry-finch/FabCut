@@ -4,7 +4,8 @@ use fabcut_core::geom::Affine;
 use fabcut_core::import::parse;
 use fabcut_core::place::{place, PlaceWarning};
 use fabcut_core::{
-    default_machine, machine_with_defaults, resolve_bed, BedConfig, Dialect, MachineError, MACHINES,
+    default_machine, machine_with_defaults, resolve_bed, BedConfig, Dialect, FeedEdge,
+    MachineError, MACHINES,
 };
 
 #[test]
@@ -18,6 +19,7 @@ fn cameo3_supports_12x12_12x24_and_roll() {
     .unwrap();
     assert_eq!((m12.width, m12.height), (305.0, 305.0));
     assert_eq!(m12.capabilities.dialect, Dialect::GpglSilhouette);
+    assert_eq!(m12.feed_edge, FeedEdge::Top);
     assert_eq!(m12.capabilities.tools, 2);
 
     let m24 = resolve_bed(&BedConfig {
@@ -50,6 +52,7 @@ fn graphtec_fc8600_and_fc9000_bounds_are_enforced() {
     .unwrap();
     assert_eq!((fc86.width, fc86.height), (610.0, 1200.0));
     assert_eq!(fc86.capabilities.dialect, Dialect::GpglGraphtec);
+    assert_eq!(fc86.feed_edge, FeedEdge::Bottom);
     assert_eq!(fc86.capabilities.blade_depth, None);
 
     // 700 mm dépasse la largeur utile max de la FC8600-60 (610 mm).

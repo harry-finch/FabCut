@@ -29,7 +29,7 @@
   const defaultMapping = $derived<AxisMapping>(
     engine.machine?.capabilities.dialect === 'gpgl-silhouette'
       ? { swap_axes: true, invert_x: false, invert_y: true }
-      : { swap_axes: false, invert_x: false, invert_y: false },
+      : { swap_axes: true, invert_x: true, invert_y: false },
   );
   const effectiveMapping = $derived<AxisMapping>(cutting.axisMapping ?? defaultMapping);
 

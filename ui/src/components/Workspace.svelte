@@ -23,6 +23,7 @@
   import { doc, refPoint, type Drawing } from '../lib/document.svelte';
   import { cleaning } from '../lib/cleaning.svelte';
   import { cutting } from '../lib/cutting.svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
   import { apply, invert, rotateAbout, scaleAbout, then, translate, type M, type Pt } from '../lib/affine';
 
   let {
@@ -38,7 +39,7 @@
   } = $props();
 
   const PX_PER_MM = 96 / 25.4;
-  const MARGIN = 32;
+  const MARGIN = 48;
   const MIN_SCALE = 0.05 * PX_PER_MM;
   const MAX_SCALE = 40 * PX_PER_MM;
   const TOKENS = [
@@ -48,6 +49,7 @@
     'bed-grid',
     'bed-grid-major',
     'bed-origin',
+    'text-secondary',
     'ctrl',
     'ctrl-edge',
     'ctrl-active',
@@ -164,8 +166,47 @@
     ctx.arc(x0, y0, 3, 0, Math.PI * 2);
     ctx.fill();
 
+    drawFeedArrow(ctx, machine, ox, oy, w, h);
     drawDrawings(ctx);
     if (tools.active === 'cut') drawToolpath(ctx);
+  }
+
+  /** Flèche d'insertion / d'alimentation du support hors du plateau :
+   * bord haut (↑) pour Silhouette Cameo 3, bord bas (↓) pour Graphtec. */
+  function drawFeedArrow(ctx: CanvasRenderingContext2D, m: Machine, ox: number, oy: number, w: number, h: number) {
+    const cx = ox + w / 2;
+    const isTop = m.feed_edge === 'top';
+    const edgeY = isTop ? oy - h : oy;
+    const dir = isTop ? -1 : 1; // -1 vers le haut (↑), +1 vers le bas (↓)
+    const shaftStart = edgeY + dir * 7;
+    const tipY = edgeY + dir * 23;
+    const headBase = tipY - dir * 7;
+    const labelY = tipY + dir * 11;
+
+    ctx.save();
+    ctx.strokeStyle = colors['bed-origin'];
+    ctx.fillStyle = colors['bed-origin'];
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(cx, shaftStart);
+    ctx.lineTo(cx, headBase);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, tipY);
+    ctx.lineTo(cx - 5.5, headBase);
+    ctx.lineTo(cx + 5.5, headBase);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = colors['text-secondary'];
+    ctx.font = `500 11px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t(isTop ? 'bed.feedCanvasTop' : 'bed.feedCanvasBottom'), cx, labelY);
+    ctx.restore();
   }
 
   const sx = (x: number) => view.ox + x * view.s;
@@ -520,6 +561,7 @@
       cleaning.focused,
       cutting.result,
       cutting.simProgress,
+      i18n.locale,
     ];
     zoom = view.s / PX_PER_MM;
     request();
