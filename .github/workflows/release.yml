@@ -120,15 +120,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          cat <<EOF > release-notes.md
+          Release $TAG de FabCut : import SVG/DXF, transformations, nettoyage, catalogue machines (Silhouette Cameo 3, Graphtec FC8600-60 et FC9000-75), paramètres de coupe, parcours d'outil GPGL, simulation et pilotage USB natif (avec simulateur et mode debug USB).
+
+          ### Installateurs
+          - **macOS** : \`.dmg\` (Apple Silicon \`aarch64\` et Intel \`x64\`)
+          - **Windows** : \`.msi\` et \`.exe\` (x64)
+          - **Linux** : \`.AppImage\`, \`.deb\` et \`.rpm\` (x64)
+          EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist-artifacts/* --clobber
           else
             gh release create "$TAG" dist-artifacts/* \
               --title "FabCut $TAG" \
-              --notes "Release $TAG de FabCut : import SVG/DXF, transformations, nettoyage, catalogue machines (Silhouette Cameo 3, Graphtec FC8600-60 et FC9000-75), paramètres de coupe, parcours d'outil GPGL, simulation et pilotage USB natif (avec simulateur et mode debug USB).
-
-          ### Installateurs
-          - **macOS** : \`.dmg\` (Apple Silicon \`aarch64\` et Intel \`x64\`)
-          - **Windows** : \`.msi\` et \`.exe\` (x64)
-          - **Linux** : \`.AppImage\`, \`.deb\` et \`.rpm\` (x64)"
+              --notes-file release-notes.md
           fi
