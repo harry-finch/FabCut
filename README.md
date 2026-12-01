@@ -1,8 +1,8 @@
 # FabCut
 
-Application qui génère des parcours d'outil et pilote des découpeuses vinyle (Silhouette Cameo 3, Graphtec FC8600-60, Graphtec FC9000-75). Elle fait partie de la famille d'applications Fab pour makers et fablabs. Sa base (interface, import, transformations, nettoyage) est reprise de FabOMX.
+Application de bureau (macOS, Windows, Linux) qui génère des parcours d'outil et pilote par USB des découpeuses vinyle (Silhouette Cameo 3, Graphtec FC8600-60, Graphtec FC9000-75). Elle fait partie de la famille d'applications Fab pour makers et fablabs. Sa base (interface, import, transformations, nettoyage) est reprise de FabOMX.
 
-État : base reprise de FabOMX livrée (R-001) ; machines (R-002), paramètres de coupe / GPGL (R-003) et pilotage USB Tauri v2 avec mode debug (R-004) développés et en attente de vérification utilisateur (`a-tester`). Voir [STATUS.md](STATUS.md) et [docs/VALIDATION_MACHINE.md](docs/VALIDATION_MACHINE.md).
+État : **v1.0.0** — `R-001` à `R-004` livrées et validées sur Silhouette Cameo 3 et Graphtec. Voir [STATUS.md](STATUS.md) et [docs/VALIDATION_MACHINE.md](docs/VALIDATION_MACHINE.md).
 
 ## Lancer
 
@@ -19,11 +19,11 @@ npm run tauri:dev   # application de bureau Tauri v2 avec USB natif (nusb)
 ## Utiliser
 
 1. Importer un dessin SVG ou DXF (bouton, `I`, `⌘O` ou dépôt du fichier).
-2. Choisir la machine et son support dans le panneau droit (`Silhouette Cameo 3`, `Graphtec FC8600-60`, `Graphtec FC9000-75`).
+2. Choisir la machine et son support dans le panneau droit (`Silhouette Cameo 3`, `Graphtec FC8600-60`, `Graphtec FC9000-75`) : la flèche sur le plateau indique le sens d'alimentation (`↑` bord haut sur Cameo 3, `↓` bord bas rouleau derrière sur Graphtec).
 3. Placer, transformer et nettoyer le dessin (`C`).
 4. Ouvrir l'outil **Découpe (`K`)** : choisir un préréglage matière ou ajuster les paramètres machine, simuler le parcours, exporter un fichier `.gpgl` ou piloter la machine par USB (avec simulateur et **mode debug USB** intégré).
 
-## Développer
+## Développer et empaqueter
 
 ```sh
 cargo test --workspace
@@ -34,8 +34,10 @@ cargo clippy --manifest-path crates/fabcut-desktop/Cargo.toml --all-targets
 cargo fmt --manifest-path crates/fabcut-desktop/Cargo.toml --check
 cd ui && npm run check
 cd ui && npm run build       # moteur WebAssembly + interface
-cd ui && npm run tauri:build # binaire de bureau local
+cd ui && npm run tauri:build # installateurs natifs de l'OS courant (.dmg/.app, .msi/.exe, .deb/.AppImage)
 ```
+
+Les releases multi-plateformes (macOS Apple Silicon + Intel, Windows x64, Linux x64) sont construites et publiées automatiquement par [.github/workflows/release.yml](.github/workflows/release.yml) sur chaque tag `v*`.
 
 ## Organisation
 

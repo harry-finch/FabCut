@@ -751,7 +751,7 @@ dependencies = [
 
 [[package]]
 name = "fabcut-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "roxmltree",
  "serde",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "fabcut-desktop"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fabcut-core",
  "nusb",

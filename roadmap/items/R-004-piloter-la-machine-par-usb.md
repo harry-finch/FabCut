@@ -2,10 +2,10 @@
 id: R-004
 titre: "Piloter la machine par USB"
 resume: "Emballer FabCut en application de bureau Tauri v2 avec transport USB natif Rust (nusb) pour détecter, interroger et piloter les découpeuses (Silhouette Cameo 3, Graphtec FC8600/FC9000), avec simulateur et protocole d'essai matériel prêt."
-statut: a-tester
+statut: livree
 cree: 2026-11-18
-maj: 2026-11-28
-livree:
+maj: 2026-12-01
+livree: 2026-12-01
 ---
 
 ## But

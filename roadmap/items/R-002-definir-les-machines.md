@@ -2,10 +2,10 @@
 id: R-002
 titre: "Définir les machines"
 resume: "Déclarer les machines (Silhouette Cameo 3, Graphtec FC8600-60 et FC9000-75) : surfaces de coupe, supports (tapis ou rouleau), plages de paramètres et sélection dans l'interface."
-statut: a-tester
+statut: livree
 cree: 2026-11-18
-maj: 2026-11-28
-livree:
+maj: 2026-12-01
+livree: 2026-12-01
 ---
 
 ## But
